@@ -65,7 +65,7 @@
         "victor@shockwave" = mkHome {
           system = "x86_64-linux";
           username = "victor";
-          extraModules = [ ./home/linux.nix ./home/redhat.nix ./hosts/shockwave ];
+          extraModules = [ ./home/linux.nix ./home/debian.nix ./hosts/shockwave ];
         };
 
 #        "victor@skywarp" = mkHome {

@@ -1,5 +1,5 @@
 # Host-specific configuration for shockwave (work machine).
-# Layered on top of home/common.nix, home/linux.nix and home/redhat.nix.
+# Layered on top of home/common.nix, home/linux.nix and home/debian.nix (Ubuntu).
 { config, pkgs, lib, ... }:
 
 let
@@ -46,7 +46,7 @@ in
     format = "ssh";
     key = sshKey;
     signByDefault = true;
-    signer = "${pkgs._1password-gui}/bin/op-ssh-sign";
+    signer = "/opt/1Password/op-ssh-sign";  # from the 1Password deb
     allowedSigners = ''
       you@example.com namespaces="git" ${sshKey}
       you@example.com namespaces="git" ${sshKey}

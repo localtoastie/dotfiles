@@ -6,7 +6,7 @@ base, plus layers for the OS and for each host.
 | Host             | System         | Layers                                     |
 | ---------------- | -------------- | ------------------------------------------ |
 | `thundercracker` | x86_64-linux   | common, linux, redhat, host                |
-| `shockwave`      | x86_64-linux   | common, linux, redhat, host (work machine) |
+| `shockwave`      | x86_64-linux   | common, linux, debian, host (Ubuntu, work) |
 | `skywarp`        | aarch64-darwin | commented out in `flake.nix`               |
 
 ## Layout
@@ -18,7 +18,8 @@ nix/
 ├── home/
 │   ├── common.nix       # every machine: CLI tools, shell, git, prompt
 │   ├── linux.nix        # Linux only: GUI apps via nixGL, ssh agent config
-│   └── redhat.nix       # Red Hat family only: podman
+│   ├── redhat.nix       # Red Hat family only: podman
+│   └── debian.nix       # Debian family only (Debian, Ubuntu, Pop!_OS)
 ├── hosts/
 │   └── <hostname>/
 │       ├── default.nix      # host module, loaded automatically for the directory
@@ -36,7 +37,7 @@ Each host entry in `flake.nix` lists its layers:
 "victor@shockwave" = mkHome {
   system = "x86_64-linux";
   username = "victor";
-  extraModules = [ ./home/linux.nix ./home/redhat.nix ./hosts/shockwave ];
+  extraModules = [ ./home/linux.nix ./home/debian.nix ./hosts/shockwave ];
 };
 ```
 
@@ -104,7 +105,9 @@ or Nix reports it as missing.
    }
    ```
 2. Add an entry to `homeConfigurations` in `flake.nix` with the layers it
-   needs. The key must be `<username>@<short hostname>` for `just` to find it.
+   needs: `home/linux.nix` for any Linux machine, plus `home/redhat.nix` or
+   `home/debian.nix` for the distro family. The key must be
+   `<username>@<short hostname>` for `just` to find it.
 3. Add `aws-config.tpl` and `ssh-key.pub` if the host uses AWS or GitHub.
    Copy an existing host's `default.nix` for the ssh and git signing blocks.
 
@@ -139,10 +142,40 @@ and are filled in on the machine.
 sso_account_id = {{ op://Work/aws-sso/dev-account-id }}
 ```
 
+A reference is `op://<vault>/<item>/<field>`. Only secret values need one;
+regions and output formats can stay as plain text. The template is committed,
+so it must never hold a real value.
+
+**Storing the values.** For the example above, create an item `aws-sso` in the
+`Work` vault with fields named `start-url`, `dev-account-id` and `dev-role`.
+Names must match the references exactly; lowercase with dashes avoids quoting
+problems. To get a field's exact reference, right-click it in the 1Password
+app and choose Copy Secret Reference. To check one resolves:
+
+```sh
+op read op://Work/aws-sso/dev-account-id
+```
+
+**Adding a profile.** Copy a `[profile ...]` block in the template, rename it,
+and point its references at new fields on the 1Password item.
+
+**Rendering.**
+
+```sh
+eval $(op signin)
+just aws-config
+```
+
 `just aws-config` runs `op inject` to write the rendered file with `0600`
 permissions. It refuses to run if `op` is not signed in, or if `~/.aws/config`
 is still a home-manager symlink (run `just switch` first). Run it again after
-changing a template; `just switch` does not touch the AWS config.
+changing a template or a value in 1Password; `just switch` does not touch the
+AWS config.
+
+**New hosts.** Add `hosts/<hostname>/aws-config.tpl`; the recipe picks the
+template by `hostname -s`. If a host needs static keys in
+`~/.aws/credentials`, add a second template and another `op inject` line to
+the `aws-config` recipe in the `justfile`.
 
 ### SSH keys
 
@@ -157,7 +190,7 @@ written to disk.
 - `ssh-key.pub` is the public key. It is linked into `~/.ssh/` and used with
   `IdentitiesOnly yes` for `github.com`, so ssh offers only that key.
 - Git signs every commit and tag with the same key through 1Password's
-  `op-ssh-sign`. For GitHub to show commits as Verified, add the public key to
+  `/opt/1Password/op-ssh-sign`, which comes from the 1Password RPM or deb. For GitHub to show commits as Verified, add the public key to
   GitHub a second time with key type "Signing Key".
 
 To list the keys the agent offers:
@@ -171,6 +204,11 @@ commit signing to work. Over a remote ssh session into the machine, use agent
 forwarding from the machine you are on.
 
 ## Linux notes
+
+The 1Password app and CLI are not installed by Nix. The app refuses CLI
+connections unless `op` is owned by the `onepassword-cli` group with the setgid
+bit, which files in `/nix/store` can't have. Install both from 1Password's
+package repository instead (see the [main README](../README.md)).
 
 These machines are not NixOS, so GUI apps installed by Nix need OpenGL
 wrappers. `home/linux.nix` sets up nixGL and wraps Ghostty with

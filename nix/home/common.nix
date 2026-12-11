@@ -16,11 +16,10 @@ in {
     };
   };
 
-  home = { 
+  home = {
     stateVersion = "26.05";
 
     packages = with pkgs; [
-    #  _1password-cli
       awscli2
       bash-completion
       eza

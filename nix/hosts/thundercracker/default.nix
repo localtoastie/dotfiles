@@ -1,6 +1,6 @@
 # Host-specific configuration for thundercracker.
 # Layered on top of home/common.nix, home/linux.nix and home/redhat.nix.
-{ pkgs, lib, ... }:
+{ lib, ... }:
 
 let
   # Public half of this host's key in 1Password (the private key stays there)
@@ -10,7 +10,7 @@ in
   # Keys the 1Password SSH agent offers on this machine
   xdg.configFile."1Password/ssh/agent.toml".text = ''
     [[ssh-keys]]
-    vault = "Dev"
+    vault = "Personal"
   '';
 
   # ssh uses the .pub file to pick the matching key from the agent
@@ -26,7 +26,7 @@ in
     format = "ssh";
     key = sshKey;
     signByDefault = true;
-    signer = "${pkgs._1password-gui}/bin/op-ssh-sign";
+    signer = "/opt/1Password/op-ssh-sign";  # from the 1Password RPM
     allowedSigners = "you@example.com namespaces=\"git\" ${sshKey}";
   };
 }
