@@ -10,7 +10,7 @@ in
   # Keys the 1Password SSH agent offers on this machine
   xdg.configFile."1Password/ssh/agent.toml".text = ''
     [[ssh-keys]]
-    vault = "Personal"
+    vault = "Dev"
   '';
 
   # ssh uses the .pub file to pick the matching key from the agent
