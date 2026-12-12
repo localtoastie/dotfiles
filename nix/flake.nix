@@ -68,11 +68,11 @@
           extraModules = [ ./home/linux.nix ./home/debian.nix ./hosts/shockwave ];
         };
 
-#        "victor@skywarp" = mkHome {
-#           system = "aarch64-darwin";
-#           username = "victor";
-#           extraModules = [ ./home/darwin.nix ];
-#        };
+        "victor@skywarp" = mkHome {
+          system = "x86_64-linux";
+          username = "victor";
+          extraModules = [ ./home/linux.nix ./home/debian.nix ./hosts/skywarp ];
+        };
       };
     };
 }

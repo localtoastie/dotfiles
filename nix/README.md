@@ -7,7 +7,7 @@ base, plus layers for the OS and for each host.
 | ---------------- | -------------- | ------------------------------------------ |
 | `thundercracker` | x86_64-linux   | common, linux, redhat, host                |
 | `shockwave`      | x86_64-linux   | common, linux, debian, host (Ubuntu, work) |
-| `skywarp`        | aarch64-darwin | commented out in `flake.nix`               |
+| `skywarp`        | x86_64-linux   | common, linux, debian, host (Ubuntu)       |
 
 ## Layout
 
