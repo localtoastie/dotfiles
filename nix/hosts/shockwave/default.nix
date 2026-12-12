@@ -23,7 +23,7 @@ in
 
   # Merged with the aliases from home/common.nix
   programs.zsh.shellAliases = {
-    c = "shockwave-hello";
+    c = "aws_ssm_connect";
   };
 
   # Keys the 1Password SSH agent offers on this machine

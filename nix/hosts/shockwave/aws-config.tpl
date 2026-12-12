@@ -21,7 +21,7 @@ output = json
 
 [profile ps]
 sso_session = work-sso-session
-sso_account_id = {{ op://Employee/aws-sso/account-id-production-support }}
+sso_account_id = {{ op://Employee/aws-sso/account-id-ps}}
 sso_role_name = {{ op://Employee/aws-sso/role-name-devops }}
 region = us-west-2
 output = json
@@ -149,23 +149,23 @@ sso_role_name = {{ op://Employee/aws-sso/role-name-devops }}
 region = us-east-1
 output = json
 
-[profile dev-data]
+[profile data-dev]
 sso_session = work-sso-session
-sso_account_id = {{ op://Employee/aws-sso/account-id-dev-data }}
+sso_account_id = {{ op://Employee/aws-sso/account-id-data-dev }}
 sso_role_name = {{ op://Employee/aws-sso/role-name-devops }}
 region = us-east-1
 output = json
 
-[profile prod-data]
+[profile data-prod]
 sso_session = work-sso-session
-sso_account_id = {{ op://Employee/aws-sso/account-id-prod-data }}
+sso_account_id = {{ op://Employee/aws-sso/account-id-data-prod }}
 sso_role_name = {{ op://Employee/aws-sso/role-name-devops }}
 region = us-east-1
 output = json
 
-[profile prod-accounting]
+[profile accounting-prod]
 sso_session = work-sso-session
-sso_account_id = {{ op://Employee/aws-sso/account-id-prod-accounting }}
+sso_account_id = {{ op://Employee/aws-sso/account-id-accounting-prod }}
 sso_role_name = {{ op://Employee/aws-sso/role-name-devops }}
 region = us-east-1
 output = json

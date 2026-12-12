@@ -1,0 +1,13 @@
+# Re-read autoloaded functions from $fpath without restarting the shell.
+# zsh caches a function's body on first call, so edits (or a `just switch`)
+# aren't seen until the function is unloaded and marked for autoload again.
+# Usage: freload <function> [<function> ...]
+freload() {
+    local f
+    for f in "$@"; do
+        unfunction "$f" 2>/dev/null
+        autoload -U "$f"
+    done
+}
+
+freload "$@"

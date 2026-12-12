@@ -10,9 +10,24 @@
     slack
   ];
 
-  targets.genericLinux.nixGL = {
-    packages = inputs.nixGL.packages;
-    defaultWrapper = "mesa";
+  targets.genericLinux = {
+    # Adds the Nix profile to XDG_DATA_DIRS, both for shells and (through
+    # ~/.config/environment.d) for the desktop session, so GNOME's launcher
+    # finds the .desktop files of apps installed here
+    enable = true;
+
+    nixGL = {
+      packages = inputs.nixGL.packages;
+      defaultWrapper = "mesa";
+    };
+  };
+
+  # Settings, history and plugins stay unmanaged in configDir: the module
+  # writes nothing there unless settings/agents/etc. are set below. A
+  # non-default configDir also exports CLAUDE_CONFIG_DIR for the CLI.
+  programs.claude-code = {
+    enable = true;
+    configDir = "${config.xdg.configHome}/claude";
   };
 
   programs.ghostty = {

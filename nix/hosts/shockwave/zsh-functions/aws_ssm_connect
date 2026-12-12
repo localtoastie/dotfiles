@@ -1,0 +1,131 @@
+# Connect to an instance via SSM, optionally forwarding a local port to a
+# remote host reachable from that instance
+function aws_ssm_connect() {
+    # Site-specific database settings: override with AWS_SSM_DB_HOST_PREFIX
+    # and AWS_SSM_DBS (space-separated) to use this with other environments
+    local db_host_prefix=${AWS_SSM_DB_HOST_PREFIX:-rch-cf-rds-}
+    local -a dbs=( ${=AWS_SSM_DBS:-engine index timeline} )
+
+    local dbconnect=false
+    local instanceIdentifier instanceId instanceDescription db
+    local host port local_port
+    local -a instance_array instanceIds
+    local -i instanceCount
+
+    if [[ "$1" = "-h" ]] || [[ "$1" = "--help" ]] ; then
+    echo "\
+Connect to an instance via SSM
+Usage:
+  aws_ssm_connect [-db] [ <instance-name|instance-id> ] [ <host> ] [ <port>:5432 ] [ <local_port>:<port> ]
+
+Connect Examples:
+  aws_ssm_connect               : search for an instance to connect to
+  aws_ssm_connect instance-name : connect to an instance named instance-name
+  aws_ssm_connect i-XXXXXXXXXX  : connect to an instance by instance-id
+
+Port Forwarding Examples:
+  aws_ssm_connect -db             : pick an instance and a database (${dbs[*]}), forward local port 5432 to it
+  aws_ssm_connect -db my-instance : same, through my-instance
+  aws_ssm_connect my-instance ${db_host_prefix}engine           : forward local port 5432 to remote port 5432
+  aws_ssm_connect my-instance ${db_host_prefix}engine 5432 9999 : forward local port 9999 to remote port 5432
+  aws_ssm_connect \"\" ${db_host_prefix}engine                    : pick an instance, then forward"
+        return
+    elif ! [[ -z $AWS_PROFILE ]]; then
+        if [[ "$1" = "-db" ]]; then
+            shift
+            dbconnect=true
+        fi
+
+        instanceIdentifier=$1
+        host=$2
+        port=${3:-5432}
+        local_port=${4:-$port}
+        instanceId=""
+
+        if ! [[ "$port" = <1-65535> && "$local_port" = <1-65535> ]]; then
+            printf 'Ports must be numbers from 1 to 65535 (got "%s" and "%s")\n' "$port" "$local_port" >&2
+            return 1
+        fi
+
+        if [ -z "$instanceIdentifier" ]; then
+            instance_array=("${(@f)$(aws ec2 describe-instances --query "Reservations[].Instances[?State.Name == 'running'].[Tags[?Key=='Name'] | [0].Value, InstanceId][]" --output json | jq 'sort_by(.[]) | .[] | join(" ")')}")
+
+            if [ -z "$instance_array" ]; then
+                echo "No running instances found"
+                return
+            else
+                PS3='Select instance to connect to, or 0 to exit: '
+                select instanceIdentifier in "${instance_array[@]}"; do
+                    if [[ $REPLY == "0" ]]; then
+                        return
+                    elif [[ -z $instanceIdentifier ]]; then
+                        printf '"%s" is not a valid choice\n' "$REPLY" >&2
+                    else
+                        break
+                    fi
+                done
+
+                instanceId=$(echo "${instanceIdentifier}" | grep -o 'i-[a-zA-Z0-9]*')
+            fi
+        elif [[ "${instanceIdentifier:0:2}" == "i-" ]]; then
+            instanceId=$instanceIdentifier
+        else
+            instanceDescription=$(aws ec2 describe-instances \
+                --filter "Name=tag:Name, Values=$instanceIdentifier" "Name=instance-state-name, Values=running" \
+                --query "Reservations[].Instances[?State.Name == 'running'] | [*][*].InstanceId" \
+                --output json)
+
+            instanceIds=($(echo ${instanceDescription} | jq -r '.[][]' | sort))
+
+            instanceCount=${#instanceIds[@]}
+
+            if [[ instanceCount -eq 1 ]]; then
+                instanceId=${instanceIds[1]}
+            elif [[ instanceCount -gt 1 ]]; then
+                PS3='Select instance to connect to, or 0 to exit: '
+                select instanceId in "${instanceIds[@]}"; do
+                    if [[ $REPLY == "0" ]]; then
+                        return
+                    elif [[ -z $instanceId ]]; then
+                        printf '"%s" is not a valid choice\n' "$REPLY" >&2
+                    else
+                        break
+                    fi
+                done
+            else
+                printf 'No running instance named "%s"\n' "$instanceIdentifier" >&2
+                return 1
+            fi
+        fi
+
+        # -db with no host given: pick one of the known databases
+        if [[ "${dbconnect}" = "true" && -z "$host" ]]; then
+            echo ""
+            PS3='Select db to connect to, or 0 to exit: '
+            select db in "${dbs[@]}"; do
+                if [[ $REPLY == "0" ]];
+                    then return
+                elif [[ -z "$db" ]]; then
+                    printf '"%s" is not a valid choice\n' "$REPLY" >&2
+                else
+                    break
+                fi
+            done
+            host="${db_host_prefix}${db}"
+        fi
+
+        if [[ -n "$host" ]]; then
+            echo "Forwarding localhost:${local_port} -> ${host}:${port} via ${instanceId}"
+            aws ssm start-session --target $instanceId \
+                --document-name AWS-StartPortForwardingSessionToRemoteHost \
+                --parameters "{\"host\":[\"$host\"],\"portNumber\":[\"$port\"], \"localPortNumber\":[\"$local_port\"]}"
+        else
+            aws ssm start-session --target $instanceId
+        fi
+    else
+        echo 'No profile is set'
+        return 1
+    fi
+}
+
+aws_ssm_connect "$@"

@@ -17,7 +17,7 @@ in {
   };
 
   home = {
-    stateVersion = "26.05";
+    stateVersion = "26.11";
 
     packages = with pkgs; [
       awscli2
@@ -25,7 +25,6 @@ in {
       eza
       fastfetch
       jq
-      mise
       nerd-fonts.fira-code
       nerd-fonts.jetbrains-mono
       ripgrep
@@ -42,9 +41,12 @@ in {
 #      ".inputrc".text = ''
 #        set bell-style visible
 #      '';
-#      ".config/vim/vimrc".source = ../config/vim/vimrc;
     };
   };
+
+  # Vim 9.1+ reads ~/.config/vim/vimrc as long as ~/.vimrc and ~/.vim/vimrc
+  # don't exist
+  xdg.configFile."vim/vimrc".source = ../vim/vimrc;
 
   programs = {
     home-manager = {
@@ -181,6 +183,14 @@ in {
 
     granted = {
       enable = true;
+      enableZshIntegration = true;
+    };
+
+    # Installs mise and runs `mise activate` in each shell, so tool versions
+    # from mise.toml / .tool-versions switch as you cd between projects
+    mise = {
+      enable = true;
+      enableBashIntegration = true;
       enableZshIntegration = true;
     };
 
