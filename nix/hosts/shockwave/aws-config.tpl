@@ -1,5 +1,4 @@
 # Rendered to ~/.aws/config by `just aws-config`.
-# {{ op://... }} references are filled in from 1Password; never put real values here.
 
 [sso-session work-sso-session]
 sso_start_url = {{ op://Employee/aws-sso/start-url }}
