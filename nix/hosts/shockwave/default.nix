@@ -14,13 +14,13 @@ in
   # Use the work email only inside work repos; everything else keeps the
   # personal email from ~/.config/git/identity. Both files are rendered from
   # 1Password by `just git-identity` (git-identity-work.tpl holds this one)
-  programs.git.includes = map (dir: {
-    condition = "gitdir:${dir}";
-    path = "~/.config/git/identity-work";
-  }) [
-    "~/git/withreach/"
-    "~/git/victorlouie-reach/"
-  ];
+  # programs.git.includes = map (dir: {
+  #  condition = "gitdir:${dir}";
+  #  path = "~/.config/git/identity-work";
+  #}) [
+  #  "~/git/abc/"
+  #  "~/git/xyz/"
+  #];
 
   # Merged with the aliases from home/common.nix
   programs.zsh.shellAliases = {
