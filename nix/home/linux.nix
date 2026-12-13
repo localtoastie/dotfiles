@@ -62,7 +62,15 @@
   # settings and marketplace extensions stay unmanaged in ~/.antigravity
   programs.antigravity = {
     enable = true;
+    # nixpkgs renamed the package; the module still defaults to the old name,
+    # which triggers an evaluation warning
+    package = pkgs.antigravity-ide;
     mutableExtensionsDir = true;
+  };
+
+  # Antigravity's terminal agent (the `agy` command)
+  programs.antigravity-cli = {
+    enable = true;
   };
 
   programs.ghostty = {
