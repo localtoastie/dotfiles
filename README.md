@@ -12,6 +12,15 @@ switch.
 Use the Determinate Systems installer. It enables flakes by default and
 includes an uninstaller (`/nix/nix-installer uninstall`).
 
+The installer is fetched with `curl`, which a fresh Ubuntu install doesn't
+include. Install it first on Ubuntu or another Debian-based system:
+
+```sh
+sudo apt install curl
+```
+
+Then run the installer:
+
 ```sh
 curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
 ```
@@ -66,8 +75,6 @@ sudo dnf install 1password 1password-cli
 Ubuntu 26.04 (and other Debian-based systems):
 
 ```sh
-sudo apt install curl gpg
-
 # Repository signing key and apt source
 curl -sS https://downloads.1password.com/linux/keys/1password.asc \
   | sudo gpg --dearmor --output /usr/share/keyrings/1password-archive-keyring.gpg
@@ -96,7 +103,8 @@ op --version
 
 Ubuntu ships Firefox as a snap, and the 1Password app can't talk to snap
 browsers, so the browser extension won't unlock with the app. Install Firefox
-from Mozilla's apt repository if you want that integration.
+from Mozilla's apt repository if you want that integration (see
+[Firefox (Ubuntu)](#firefox-ubuntu) below).
 
 If the official instructions change, they are at
 <https://support.1password.com/install-linux/>.
@@ -117,7 +125,6 @@ sudo apt remove $(dpkg --get-selections docker.io docker-compose docker-compose-
 Add Docker's repository and install:
 
 ```sh
-sudo apt install ca-certificates curl
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 sudo chmod a+r /etc/apt/keyrings/docker.asc
@@ -152,6 +159,90 @@ add users you would give `sudo` to. Check the install with:
 docker run --rm hello-world
 docker compose version
 ```
+
+### Firefox (Ubuntu)
+
+Replace Ubuntu's Firefox snap with Mozilla's own deb, so the 1Password browser
+extension can unlock with the app. Nix doesn't install Firefox, so the two
+don't conflict.
+
+On a machine that already used the snap, close Firefox and copy its profile
+first (skip this on a fresh install):
+
+```sh
+mkdir -p ~/.mozilla
+cp -a ~/snap/firefox/common/.mozilla/firefox ~/.mozilla/
+```
+
+Remove the snap. Snap keeps an automatic snapshot of it for 31 days, so this
+can be undone.
+
+```sh
+sudo snap remove firefox
+```
+
+Add Mozilla's signing key and check its fingerprint:
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O- \
+  | sudo tee /etc/apt/keyrings/packages.mozilla.org.asc > /dev/null
+
+gpg -n -q --import --import-options import-show /etc/apt/keyrings/packages.mozilla.org.asc
+```
+
+The second line of the output must be
+`35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3`. If it isn't, stop.
+
+Add the repository, then pin it. Ubuntu's own `firefox` package is only a
+placeholder that installs the snap again, and without the pin a later
+`apt upgrade` can bring the snap back.
+
+```sh
+sudo tee /etc/apt/sources.list.d/mozilla.sources > /dev/null <<'EOF'
+Types: deb
+URIs: https://packages.mozilla.org/apt
+Suites: mozilla
+Components: main
+Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc
+EOF
+
+sudo tee /etc/apt/preferences.d/mozilla > /dev/null <<'EOF'
+Package: *
+Pin: origin packages.mozilla.org
+Pin-Priority: 1000
+
+Package: firefox*
+Pin: release o=Ubuntu
+Pin-Priority: -1
+EOF
+
+sudo apt update
+sudo apt install firefox
+```
+
+For another language, also install its language pack, for example
+`firefox-l10n-fr`.
+
+By default unattended-upgrades only installs Ubuntu's own updates. To have it
+update Firefox too:
+
+```sh
+echo 'Unattended-Upgrade::Origins-Pattern { "site=packages.mozilla.org"; };' \
+  | sudo tee /etc/apt/apt.conf.d/51unattended-upgrades-firefox
+```
+
+Check the install:
+
+```sh
+apt policy firefox          # the *** line points at packages.mozilla.org
+command -v firefox          # /usr/bin/firefox, not /snap/bin/firefox
+snap list firefox           # error: no matching snaps installed
+```
+
+If Firefox opens with an empty profile, open `about:profiles` and make the
+copied profile the default. If the official instructions change, they are at
+<https://support.mozilla.org/kb/install-firefox-linux>.
 
 ## 3. Set the hostname
 

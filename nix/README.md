@@ -75,6 +75,34 @@ nix eval --raw '.#homeConfigurations."victor@shockwave".activationPackage.drvPat
 The flake only sees files git knows about. After adding a file, `git add` it
 or Nix reports it as missing.
 
+## Updating packages
+
+Package versions don't change on their own. `flake.lock` pins every input
+(nixpkgs, home-manager, nixGL) to an exact commit, so every build and every
+machine gets the same versions until the lock file changes.
+
+To move to newer versions:
+
+```sh
+nix flake update      # move every input in flake.lock to its newest commit
+just build            # check it still builds
+just news             # read any home-manager changes before switching
+just switch           # activate it
+```
+
+- `nix flake update nixpkgs` updates only the packages and leaves
+  home-manager and nixGL alone.
+- `nix flake update` only rewrites `flake.lock`. Nothing is downloaded or
+  installed until the next build or switch.
+- Commit `flake.lock`, then run `just switch` on the other machines so they
+  match.
+- To undo, run `git checkout flake.lock` and `just switch`. Older generations
+  also stay until `just clean`, and `just generations` lists them.
+
+Claude Code from nixpkgs doesn't update itself and usually runs a few days
+behind the newest release. Check what you got with `claude --version` after
+updating.
+
 ## Setting up a new machine
 
 1. Install Nix with flakes enabled.

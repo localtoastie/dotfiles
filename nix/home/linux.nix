@@ -30,6 +30,41 @@
     configDir = "${config.xdg.configHome}/claude";
   };
 
+  # settings.json and keybindings stay unmanaged (edit them in VS Code).
+  # mutableExtensionsDir lets extensions installed from the marketplace sit
+  # alongside these instead of being removed on the next switch.
+  programs.vscode = {
+    enable = true;
+    mutableExtensionsDir = true;
+    profiles.default.extensions = with pkgs.vscode-extensions; [
+      # Google Antigravity extension, disabled for now.
+      # Not in nixpkgs, so pinned straight from the VS Code Marketplace.
+      # To update: bump version, set hash = "", and copy the hash from the
+      # build error
+      # (pkgs.vscode-utils.extensionFromVscodeMarketplace {
+      #   publisher = "Google";
+      #   name = "google-antigravity";
+      #   version = "1.14.0";
+      #   hash = "sha256-8B2vzI1/zx6PIxeN0N5/F4xbFIXDMczYfgP+ubfqDaE=";
+      # })
+      anthropic.claude-code
+      github.copilot
+      github.copilot-chat
+      github.vscode-github-actions
+      ms-azuretools.vscode-containers
+      ms-azuretools.vscode-docker
+      ms-python.python
+      vscodevim.vim
+    ];
+  };
+
+  # Google's agent-first editor (a VS Code fork). Same idea as VS Code above:
+  # settings and marketplace extensions stay unmanaged in ~/.antigravity
+  programs.antigravity = {
+    enable = true;
+    mutableExtensionsDir = true;
+  };
+
   programs.ghostty = {
     enable = true;
     enableBashIntegration = true;
