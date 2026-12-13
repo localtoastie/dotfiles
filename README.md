@@ -244,6 +244,78 @@ If Firefox opens with an empty profile, open `about:profiles` and make the
 copied profile the default. If the official instructions change, they are at
 <https://support.mozilla.org/kb/install-firefox-linux>.
 
+### AppArmor profiles for Nix GUI apps (Ubuntu)
+
+VS Code, Antigravity, Brave, Chrome, Slack and Obsidian from Nix are built on
+Chromium, whose sandbox needs unprivileged user namespaces. Ubuntu blocks
+those through AppArmor for any program without a profile. Chromium then falls
+back to its setuid `chrome-sandbox` helper, which can't work from
+`/nix/store`, and the app aborts at startup with:
+
+```
+The SUID sandbox helper binary was found, but is not configured correctly.
+```
+
+Add profiles that allow user namespaces for those apps only, in the same form
+Ubuntu ships for its own packaged browsers and editors:
+
+```sh
+sudo tee /etc/apparmor.d/nix-gui-apps > /dev/null <<'EOF'
+# Lets Nix-installed Chromium/Electron apps use unprivileged user namespaces
+# for their sandbox. Ubuntu blocks those for apps without a profile, and the
+# fallback setuid chrome-sandbox can't work from /nix/store.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile nix-vscode /nix/store/*-vscode-*/lib/vscode/code flags=(unconfined) {
+  userns,
+  include if exists <local/nix-vscode>
+}
+
+profile nix-antigravity /nix/store/*-antigravity-ide-*/lib/antigravity-ide/antigravity-ide flags=(unconfined) {
+  userns,
+  include if exists <local/nix-antigravity>
+}
+
+profile nix-brave /nix/store/*-brave-*/opt/brave.com/brave/brave flags=(unconfined) {
+  userns,
+  include if exists <local/nix-brave>
+}
+
+profile nix-chrome /nix/store/*-google-chrome-*/share/google/chrome/chrome flags=(unconfined) {
+  userns,
+  include if exists <local/nix-chrome>
+}
+
+profile nix-slack /nix/store/*-slack-*/lib/slack/slack flags=(unconfined) {
+  userns,
+  include if exists <local/nix-slack>
+}
+
+# Obsidian (and any other app built on nixpkgs' shared electron)
+profile nix-electron /nix/store/*-electron-*/libexec/electron/electron flags=(unconfined) {
+  userns,
+  include if exists <local/nix-electron>
+}
+EOF
+
+sudo apparmor_parser -r /etc/apparmor.d/nix-gui-apps
+```
+
+The paths use wildcards for the store hash and version, so the profiles keep
+working after package updates. Check they are loaded:
+
+```sh
+sudo aa-status | grep nix-
+```
+
+If a new Nix GUI app aborts with the same message, find the real binary
+behind its `~/.nix-profile/bin` wrapper and add a profile for it the same way.
+Turning the restriction off for everything
+(`kernel.apparmor_restrict_unprivileged_userns=0`) also works, but gives up
+the protection for every program on the machine.
+
 ## 3. Set the hostname
 
 `just` picks the config named `<username>@<short hostname>` from
