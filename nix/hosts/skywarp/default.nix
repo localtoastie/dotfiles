@@ -29,6 +29,7 @@ in
     key = sshKey;
     signByDefault = true;
     signer = "/opt/1Password/op-ssh-sign";  # from the 1Password deb
-    allowedSigners = "you@example.com namespaces=\"git\" ${sshKey}";
+    # "*" trusts this key for any committer email, so no email is needed here
+    allowedSigners = "* namespaces=\"git\" ${sshKey}";
   };
 }

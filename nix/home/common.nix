@@ -158,10 +158,20 @@ in {
         "*.swp"
       ];
 
+      # The email isn't kept in this repo. `just git-identity` renders
+      # ~/.config/git/identity from hosts/<hostname>/git-identity.tpl using
+      # 1Password. mkBefore keeps it ahead of any per-host conditional
+      # includes, so those can still override it for work repos.
+      includes = lib.mkBefore [
+        { path = "~/.config/git/identity"; }
+      ];
+
       settings = {
         user = {
           name = "Victor Louie";
-          email = "you@example.com";
+          # Refuse to commit until an email is set, instead of guessing one
+          # from the username and hostname
+          useConfigOnly = true;
         };
 
         alias = {

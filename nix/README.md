@@ -24,6 +24,7 @@ nix/
 │   └── <hostname>/
 │       ├── default.nix      # host module, loaded automatically for the directory
 │       ├── aws-config.tpl   # ~/.aws/config template with 1Password references
+│       ├── git-identity.tpl # git email template with 1Password references
 │       ├── ssh-key.pub      # public half of the host's 1Password ssh key
 │       └── zsh-functions/   # optional host-only zsh functions
 ├── zsh-functions/       # zsh functions for every machine
@@ -61,6 +62,7 @@ Run these from `nix/`. They pick the config from `whoami` and `hostname -s`.
 | `just switch`      | Build and activate this host's config                   |
 | `just build`       | Build without activating, to check it                   |
 | `just aws-config`  | Render `~/.aws/config` from 1Password (see below)        |
+| `just git-identity`| Render the git email from 1Password (see below)         |
 | `just news`        | Show unread home-manager news                           |
 | `just generations` | List home-manager generations                           |
 | `just clean`       | Garbage-collect old generations and store paths         |
@@ -117,7 +119,8 @@ updating.
    renamed with a `.hm-backup` suffix rather than deleted.
 5. Sign in to the 1Password desktop app and turn on Settings → Developer →
    "Use the SSH agent".
-6. Sign in the CLI (`eval $(op signin)`), then run `just aws-config`.
+6. Sign in the CLI (`eval $(op signin)`), then run `just git-identity` and
+   `just aws-config`. Git refuses to commit until `just git-identity` has run.
 
 ## Adding a host
 
@@ -136,8 +139,10 @@ updating.
    needs: `home/linux.nix` for any Linux machine, plus `home/redhat.nix` or
    `home/debian.nix` for the distro family. The key must be
    `<username>@<short hostname>` for `just` to find it.
-3. Add `aws-config.tpl` and `ssh-key.pub` if the host uses AWS or GitHub.
-   Copy an existing host's `default.nix` for the ssh and git signing blocks.
+3. Add `git-identity.tpl` (copy another host's and point it at this host's
+   vault). Add `aws-config.tpl` and `ssh-key.pub` if the host uses AWS or
+   GitHub. Copy an existing host's `default.nix` for the ssh and git signing
+   blocks.
 
 ## Per-host customization
 
@@ -152,8 +157,10 @@ All of these go in `hosts/<hostname>/default.nix`.
   `lib.mkOrder 490`, which must stay below the `mkOrder 500` autoload loop
   in `common.nix` or the functions will not load.
 - **Git email:** shockwave uses `programs.git.includes` with `gitdir:`
-  conditions so only repos under the listed directories commit with the work
-  email. Everything else keeps the email from `common.nix`.
+  conditions so only repos under the listed directories include
+  `~/.config/git/identity-work` and commit with the work email. Everything
+  else keeps the email from `~/.config/git/identity`. See
+  [Git identity](#git-identity).
 
 ## Secrets
 
@@ -205,6 +212,43 @@ template by `hostname -s`. If a host needs static keys in
 `~/.aws/credentials`, add a second template and another `op inject` line to
 the `aws-config` recipe in the `justfile`.
 
+### Git identity
+
+This repo is public, so no email address is committed. `common.nix` sets only
+the git name, and includes `~/.config/git/identity` for the email. That file
+is rendered on each machine from the host's `git-identity.tpl`:
+
+```ini
+[user]
+	email = {{ op://Dev/git-identity/email }}
+```
+
+**Storing the values.** Create an item `git-identity` in the host's vault (Dev
+on thundercracker and skywarp, Employee on shockwave) with a field `email`.
+On shockwave add a second field, `work-email`, used by
+`git-identity-work.tpl` for repos under the `gitdir:` paths in its
+`default.nix`.
+
+**Rendering.**
+
+```sh
+eval $(op signin)
+just git-identity
+```
+
+The recipe renders every `hosts/<hostname>/git-identity*.tpl` into
+`~/.config/git/`, so `git-identity.tpl` becomes `identity` and
+`git-identity-work.tpl` becomes `identity-work`. Until it has run, git refuses
+to commit (`user.useConfigOnly`) rather than invent an email from the
+username and hostname. Check which email a repo will use with:
+
+```sh
+git config user.email
+```
+
+Commits still carry the email in their author field, and GitHub shows it.
+This only keeps it out of the files in the repo.
+
 ### SSH keys
 
 Private keys live in 1Password and are served by its SSH agent. They are never
@@ -220,6 +264,9 @@ written to disk.
 - Git signs every commit and tag with the same key through 1Password's
   `/opt/1Password/op-ssh-sign`, which comes from the 1Password RPM or deb. For GitHub to show commits as Verified, add the public key to
   GitHub a second time with key type "Signing Key".
+- The allowed signers file, used by `git log --show-signature`, lists the
+  key with `*` instead of an email, so it is trusted whichever email a
+  commit uses.
 
 To list the keys the agent offers:
 

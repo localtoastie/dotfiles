@@ -12,10 +12,11 @@ in
   ];
 
   # Use the work email only inside work repos; everything else keeps the
-  # personal email from home/common.nix
+  # personal email from ~/.config/git/identity. Both files are rendered from
+  # 1Password by `just git-identity` (git-identity-work.tpl holds this one)
   programs.git.includes = map (dir: {
     condition = "gitdir:${dir}";
-    contents.user.email = "you@example.com";
+    path = "~/.config/git/identity-work";
   }) [
     "~/git/withreach/"
     "~/git/victorlouie-reach/"
@@ -40,17 +41,15 @@ in
     IdentitiesOnly = true;
   };
 
-  # Sign commits and tags with the same key via 1Password. Both emails are
-  # trusted because personal repos on this machine still use the personal one.
+  # Sign commits and tags with the same key via 1Password. "*" trusts this
+  # key for any committer email, so the work and personal emails don't
+  # have to be listed here
   programs.git.signing = {
     format = "ssh";
     key = sshKey;
     signByDefault = true;
     signer = "/opt/1Password/op-ssh-sign";  # from the 1Password deb
-    allowedSigners = ''
-      you@example.com namespaces="git" ${sshKey}
-      you@example.com namespaces="git" ${sshKey}
-    '';
+    allowedSigners = "* namespaces=\"git\" ${sshKey}";
   };
 
   # Work-only zsh functions, linked to ~/.config/zsh/functions-shockwave

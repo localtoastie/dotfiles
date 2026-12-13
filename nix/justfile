@@ -24,6 +24,27 @@ aws-config:
   op inject --force -i "$tpl" -o ~/.aws/config
   echo "Wrote ~/.aws/config"
 
+# Render this host's git email(s) into ~/.config/git/ using 1Password
+git-identity:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  shopt -s nullglob
+  tpls=(hosts/{{host}}/git-identity*.tpl)
+  if [ ${#tpls[@]} -eq 0 ]; then
+    echo "No git identity template for {{host}} (expected hosts/{{host}}/git-identity.tpl)" >&2; exit 1
+  fi
+  if ! op whoami >/dev/null 2>&1; then
+    echo 'Not signed in to 1Password. Run: eval $(op signin)' >&2; exit 1
+  fi
+  mkdir -p ~/.config/git
+  for tpl in "${tpls[@]}"; do
+    # git-identity.tpl -> identity, git-identity-work.tpl -> identity-work
+    name=$(basename "$tpl" .tpl)
+    out=~/.config/git/${name#git-}
+    op inject --force -i "$tpl" -o "$out"
+    echo "Wrote $out"
+  done
+
 # Preview changes without applying (dry-run/build only)
 build:
   home-manager build --flake {{flake}}#{{username}}@{{host}}
