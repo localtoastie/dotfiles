@@ -9,5 +9,14 @@
   # non-NixOS machine. Install docker-ce from Docker's apt repository instead
   # (see the main README); it includes the CLI and compose plugin.
   home.packages = with pkgs; [
+    gnome-tweaks
   ];
+
+  # Turn off the GNOME system bell sound. This silences the beep for every
+  # app (Ghostty, shells, editors), not just readline programs.
+  dconf.settings = {
+    "org/gnome/desktop/wm/preferences" = {
+      audible-bell = false;
+    };
+  };
 }

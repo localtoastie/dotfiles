@@ -36,12 +36,6 @@ in {
       vim
       wget
     ];
-
-    file = {
-#      ".inputrc".text = ''
-#        set bell-style visible
-#      '';
-    };
   };
 
   # Vim 9.1+ reads ~/.config/vim/vimrc as long as ~/.vimrc and ~/.vim/vimrc
