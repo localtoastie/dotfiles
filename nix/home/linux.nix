@@ -37,7 +37,7 @@
     enable = true;
     # nixGL supplies the host's GPU drivers (without it Mesa can't find
     # dri_gbm.so). On Ubuntu, VS Code also needs the AppArmor profile from
-    # the main README or its sandbox aborts at startup.
+    # docs/ubuntu.md or its sandbox aborts at startup.
     package = config.lib.nixGL.wrap pkgs.vscode;
     mutableExtensionsDir = true;
     profiles.default.extensions = with pkgs.vscode-extensions; [

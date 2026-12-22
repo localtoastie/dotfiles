@@ -7,7 +7,7 @@
   # Docker is not installed here. The engine needs a root systemd service, the
   # docker group and system networking, which home-manager can't set up on a
   # non-NixOS machine. Install docker-ce from Docker's apt repository instead
-  # (see the main README); it includes the CLI and compose plugin.
+  # (see docs/ubuntu.md); it includes the CLI and compose plugin.
   home.packages = with pkgs; [
     gnome-tweaks
   ];
