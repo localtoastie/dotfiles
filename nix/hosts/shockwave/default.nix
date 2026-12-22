@@ -9,6 +9,7 @@ in
 {
   home.packages = with pkgs; [
     # Work-only packages go here
+    libreoffice
   ];
 
   # Use the work email only inside work repos; everything else keeps the

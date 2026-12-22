@@ -36,3 +36,16 @@ git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
 # Gets all branches from origin
 git fetch origin
 
+# Keep reflogs (bare repos turn them off by default)
+git config core.logAllRefUpdates true
+
+# Remove the untracked local branches that --bare created, except the default branch
+default=$(git symbolic-ref --short HEAD)
+git for-each-ref --format='%(refname:short)' refs/heads \
+  | grep -vx "$default" \
+  | xargs -r -n1 git branch -D
+
+# Track the default branch and check it out as a worktree
+git branch --set-upstream-to="origin/$default" "$default"
+git worktree add "$default" "$default"
+

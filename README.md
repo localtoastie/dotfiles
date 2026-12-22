@@ -356,6 +356,21 @@ nix run home-manager/master -- switch --flake .#$(whoami)@$(hostname -s)
 After the first switch, use `just switch`. Then follow the 1Password and AWS
 steps in [nix/README.md](nix/README.md#setting-up-a-new-machine).
 
+## 6. Set the VS Code font
+
+VS Code's settings aren't managed by home-manager (so they stay editable in
+VS Code), which means the Nerd Font has to be set by hand on each machine. Add
+these to `~/.config/Code/User/settings.json`:
+
+```json
+"editor.fontFamily": "'JetBrainsMono Nerd Font', monospace",
+"editor.fontLigatures": true,
+"terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font'"
+```
+
+The font itself is installed by home-manager, so run this after the first
+switch. Reopen any terminal tabs in VS Code to pick up the new font.
+
 ## Known issues
 
 ### COSMIC greeter

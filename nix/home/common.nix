@@ -1,5 +1,10 @@
 { config, pkgs, lib, ... }:
 let
+  # Node major version fnm installs and makes the default. fnm picks the
+  # newest release of this line; a project's .nvmrc or .node-version wins
+  # inside that project
+  nodeVersion = "26";
+
   shellAliases = {
     ".." = "cd ..";
     "..." = "cd ../..";
@@ -24,6 +29,7 @@ in {
       bash-completion
       eza
       fastfetch
+      fnm
       jq
       nerd-fonts.fira-code
       nerd-fonts.jetbrains-mono
@@ -36,6 +42,16 @@ in {
       vim
       wget
     ];
+
+    # fnm has no home-manager module, so install the default Node version on
+    # switch. A failure (offline, say) only warns and doesn't stop the switch
+    activation.fnmDefaultNode = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if run ${pkgs.fnm}/bin/fnm install ${nodeVersion}; then
+        run ${pkgs.fnm}/bin/fnm default ${nodeVersion}
+      else
+        warnEcho "fnm couldn't install Node ${nodeVersion}; run 'fnm install ${nodeVersion} && fnm default ${nodeVersion}' later"
+      fi
+    '';
   };
 
   # Vim 9.1+ reads ~/.config/vim/vimrc as long as ~/.vimrc and ~/.vim/vimrc
@@ -274,6 +290,10 @@ in {
         '')
 
         (lib.mkOrder 1000 ''
+          # fnm: put the default Node on PATH and switch versions on cd when a
+          # directory (or a parent) has .nvmrc or .node-version
+          eval "$(fnm env --use-on-cd --version-file-strategy=recursive --shell zsh)"
+
           # Completion styling (was appended to completionInit)
           zstyle ':completion:*' menu select
 
