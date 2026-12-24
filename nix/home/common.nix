@@ -29,10 +29,12 @@ in {
       bash-completion
       eza
       fastfetch
+      flameshot
       fnm
       jq
       nerd-fonts.fira-code
       nerd-fonts.jetbrains-mono
+      nettools
       ripgrep
       ssm-session-manager-plugin
       tldr
