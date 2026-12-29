@@ -1,5 +1,5 @@
 # Linux-only configuration (non-NixOS hosts, so GUI apps go through nixGL)
-{ config, pkgs, inputs, ... }:
+{ config, pkgs, lib, inputs, ... }:
 
 {
   home.packages = with pkgs; [
@@ -21,6 +21,16 @@
       defaultWrapper = "mesa";
     };
   };
+
+  # Ghostty and VS Code run through nixGL, which points them at Nix's Mesa
+  # drivers through these variables. Their shells inherit them, so anything
+  # started from a terminal (Firefox from `assume`, say) would load Nix's
+  # drivers instead of the system's, and starts slowly. Clear them in each
+  # shell; GUI apps installed by Nix get them back from their own wrapper
+  programs.zsh.initContent = lib.mkOrder 400 ''
+    unset __EGL_VENDOR_LIBRARY_FILENAMES GBM_BACKENDS_PATH LD_LIBRARY_PATH \
+      LIBGL_DRIVERS_PATH LIBVA_DRIVERS_PATH
+  '';
 
   # Settings, history and plugins stay unmanaged in configDir: the module
   # writes nothing there unless settings/agents/etc. are set below. A
@@ -52,8 +62,6 @@
       #   hash = "sha256-8B2vzI1/zx6PIxeN0N5/F4xbFIXDMczYfgP+ubfqDaE=";
       # })
       anthropic.claude-code
-      github.copilot
-      github.copilot-chat
       github.vscode-github-actions
       ms-azuretools.vscode-containers
       ms-azuretools.vscode-docker
