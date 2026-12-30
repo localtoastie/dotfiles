@@ -61,6 +61,7 @@ Run these from `nix/`. They pick the config from `whoami` and `hostname -s`.
 | ------------------ | ------------------------------------------------------- |
 | `just switch`      | Build and activate this host's config                   |
 | `just build`       | Build without activating, to check it                   |
+| `just update`      | Update `flake.lock` to newer packages, then build       |
 | `just aws-config`  | Render `~/.aws/config` from 1Password (see below)        |
 | `just git-identity`| Render the git email from 1Password (see below)         |
 | `just news`        | Show unread home-manager news                           |
@@ -86,16 +87,16 @@ machine gets the same versions until the lock file changes.
 To move to newer versions:
 
 ```sh
-nix flake update      # move every input in flake.lock to its newest commit
-just build            # check it still builds
+just update           # move every input in flake.lock to its newest commit, then build
 just news             # read any home-manager changes before switching
 just switch           # activate it
 ```
 
-- `nix flake update nixpkgs` updates only the packages and leaves
-  home-manager and nixGL alone.
-- `nix flake update` only rewrites `flake.lock`. Nothing is downloaded or
-  installed until the next build or switch.
+- `just update nixpkgs` updates only the packages and leaves home-manager and
+  nixGL alone.
+- `just update` runs `nix flake update` and then `just build`, so a package
+  that was renamed or removed upstream shows up as a build error before you
+  switch. Fix it (or `git checkout flake.lock`) before running `just switch`.
 - Commit `flake.lock`, then run `just switch` on the other machines so they
   match.
 - To undo, run `git checkout flake.lock` and `just switch`. Older generations

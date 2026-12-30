@@ -45,6 +45,11 @@ git-identity:
     echo "Wrote $out"
   done
 
+# Update flake.lock (all inputs, or those named), then build to check it
+update *inputs:
+  nix flake update {{inputs}}
+  home-manager build --flake {{flake}}#{{username}}@{{host}}
+
 # Preview changes without applying (dry-run/build only)
 build:
   home-manager build --flake {{flake}}#{{username}}@{{host}}
