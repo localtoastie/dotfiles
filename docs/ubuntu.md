@@ -1,14 +1,68 @@
 # Ubuntu setup
 
-Extra steps for Ubuntu and other Debian-based systems (Debian, Pop!_OS). Do
-these during step 2 of the [main README](../README.md), before the first
-home-manager switch. The Nix side of these machines is in
+For Ubuntu and other Debian-based systems: Debian, Pop!_OS (shockwave,
+skywarp). Do steps 1–6 in order on a fresh machine, then
+[clone and switch](../README.md#clone-and-switch). The optional extras after
+that can be done any time. The Nix side of these machines is in
 [nix/home/debian.nix](../nix/home/debian.nix).
 
-## 1Password
+## 1. Install curl, git, zsh and just
 
-Why 1Password comes from its own repository rather than Nix is explained in
-the [main README](../README.md#1password-linux).
+These come from apt rather than Nix: curl fetches the Nix installer (a fresh
+Ubuntu install doesn't include it), git is needed to clone this repo, zsh has
+to be a system shell to be a login shell, and just runs the commands in
+`nix/justfile`.
+
+```sh
+sudo apt install curl git zsh just
+```
+
+## 2. Install Nix
+
+Use the Determinate Systems installer. It enables flakes by default and
+includes an uninstaller (`/nix/nix-installer uninstall`).
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
+```
+
+Open a new shell so `nix` is on your `PATH`, then check it:
+
+```sh
+nix --version
+```
+
+## 3. Set the hostname
+
+`just` picks the config named `<username>@<short hostname>` from
+`nix/flake.nix`, so the hostname must match a host there.
+
+```sh
+sudo hostnamectl set-hostname shockwave
+hostname -s    # should print the new name
+```
+
+Open a new terminal so the shell picks up the change.
+
+## 4. Make zsh the default shell
+
+Use the system zsh, not the one home-manager installs. The system one is
+listed in `/etc/shells` and keeps working even if the Nix profile breaks.
+
+```sh
+grep zsh /etc/shells          # confirm it is listed
+chsh -s "$(command -v zsh)"
+```
+
+Log out and back in, then check with `echo $SHELL`.
+
+## 5. Install 1Password
+
+Install the 1Password app and CLI from 1Password's own repository, not from
+Nix. The app only lets the CLI connect if the `op` binary belongs to the
+`onepassword-cli` group with the setgid bit set, and files in `/nix/store`
+can't have that. The deb sets it up, and also installs
+`/opt/1Password/op-ssh-sign`, which git uses for commit signing.
 
 ```sh
 # Repository signing key and apt source
@@ -29,15 +83,102 @@ sudo apt update
 sudo apt install 1password 1password-cli
 ```
 
-The deb creates the `onepassword-cli` group, sets the setgid bit on `op` and
-installs `/opt/1Password/op-ssh-sign`. Check it as the main README describes.
+Check the install:
+
+```sh
+ls -l "$(command -v op)"    # group onepassword-cli, mode -rwxr-sr-x
+op --version
+```
+
+Sign in to the app and turn on Settings → Developer → "Use the SSH agent" and
+"Integrate with 1Password CLI". If the official instructions change, they are
+at <https://support.1password.com/install-linux/>.
 
 Ubuntu ships Firefox as a snap, and the 1Password app can't talk to snap
 browsers, so the browser extension won't unlock with the app. Install Firefox
 from Mozilla's apt repository if you want that integration (see
-[Firefox](#firefox) below).
+[Firefox](#firefox) under the optional extras).
 
-## Docker
+## 6. Let Nix GUI apps start (AppArmor)
+
+VS Code, Antigravity, Brave, Chrome, Slack and Obsidian from Nix are built on
+Chromium, whose sandbox needs unprivileged user namespaces. Ubuntu blocks
+those through AppArmor for any program without a profile. Chromium then falls
+back to its setuid `chrome-sandbox` helper, which can't work from
+`/nix/store`, and the app aborts at startup with:
+
+```
+The SUID sandbox helper binary was found, but is not configured correctly.
+```
+
+Add profiles that allow user namespaces for those apps only, in the same form
+Ubuntu ships for its own packaged browsers and editors:
+
+```sh
+sudo tee /etc/apparmor.d/nix-gui-apps > /dev/null <<'EOF'
+# Lets Nix-installed Chromium/Electron apps use unprivileged user namespaces
+# for their sandbox. Ubuntu blocks those for apps without a profile, and the
+# fallback setuid chrome-sandbox can't work from /nix/store.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile nix-vscode /nix/store/*-vscode-*/lib/vscode/code flags=(unconfined) {
+  userns,
+  include if exists <local/nix-vscode>
+}
+
+profile nix-antigravity /nix/store/*-antigravity-ide-*/lib/antigravity-ide/antigravity-ide flags=(unconfined) {
+  userns,
+  include if exists <local/nix-antigravity>
+}
+
+profile nix-brave /nix/store/*-brave-*/opt/brave.com/brave/brave flags=(unconfined) {
+  userns,
+  include if exists <local/nix-brave>
+}
+
+profile nix-chrome /nix/store/*-google-chrome-*/share/google/chrome/chrome flags=(unconfined) {
+  userns,
+  include if exists <local/nix-chrome>
+}
+
+profile nix-slack /nix/store/*-slack-*/lib/slack/slack flags=(unconfined) {
+  userns,
+  include if exists <local/nix-slack>
+}
+
+# Obsidian (and any other app built on nixpkgs' shared electron)
+profile nix-electron /nix/store/*-electron-*/libexec/electron/electron flags=(unconfined) {
+  userns,
+  include if exists <local/nix-electron>
+}
+EOF
+
+sudo apparmor_parser -r /etc/apparmor.d/nix-gui-apps
+```
+
+The paths use wildcards for the store hash and version, so the profiles keep
+working after package updates. Check they are loaded:
+
+```sh
+sudo aa-status | grep nix-
+```
+
+If a new Nix GUI app aborts with the same message, find the real binary
+behind its `~/.nix-profile/bin` wrapper and add a profile for it the same way.
+Turning the restriction off for everything
+(`kernel.apparmor_restrict_unprivileged_userns=0`) also works, but gives up
+the protection for every program on the machine.
+
+## Next
+
+[Clone and switch](../README.md#clone-and-switch), then come back for any of
+the extras below.
+
+## Optional extras
+
+### Docker
 
 Install Docker Engine from Docker's apt repository, not from Nix. The engine
 runs as a root systemd service and needs the `docker` group, which
@@ -88,7 +229,7 @@ docker run --rm hello-world
 docker compose version
 ```
 
-## Firefox
+### Firefox
 
 Replace Ubuntu's Firefox snap with Mozilla's own deb, so the 1Password browser
 extension can unlock with the app. Nix doesn't install Firefox, so the two
@@ -172,7 +313,7 @@ If Firefox opens with an empty profile, open `about:profiles` and make the
 copied profile the default. If the official instructions change, they are at
 <https://support.mozilla.org/kb/install-firefox-linux>.
 
-## AWS VPN Client
+### AWS VPN Client
 
 Install AWS's VPN client from AWS's apt repository; it isn't in nixpkgs. AWS
 supports it on Ubuntu 22.04, 24.04 and 26.04, amd64 only.
@@ -211,76 +352,3 @@ sign-on open a browser to sign in, and the client reserves TCP ports
 
 If the official instructions change, they are at
 <https://docs.aws.amazon.com/vpn/latest/clientvpn-user/client-vpn-connect-linux-install.html>.
-
-## AppArmor profiles for Nix GUI apps
-
-VS Code, Antigravity, Brave, Chrome, Slack and Obsidian from Nix are built on
-Chromium, whose sandbox needs unprivileged user namespaces. Ubuntu blocks
-those through AppArmor for any program without a profile. Chromium then falls
-back to its setuid `chrome-sandbox` helper, which can't work from
-`/nix/store`, and the app aborts at startup with:
-
-```
-The SUID sandbox helper binary was found, but is not configured correctly.
-```
-
-Add profiles that allow user namespaces for those apps only, in the same form
-Ubuntu ships for its own packaged browsers and editors:
-
-```sh
-sudo tee /etc/apparmor.d/nix-gui-apps > /dev/null <<'EOF'
-# Lets Nix-installed Chromium/Electron apps use unprivileged user namespaces
-# for their sandbox. Ubuntu blocks those for apps without a profile, and the
-# fallback setuid chrome-sandbox can't work from /nix/store.
-
-abi <abi/4.0>,
-include <tunables/global>
-
-profile nix-vscode /nix/store/*-vscode-*/lib/vscode/code flags=(unconfined) {
-  userns,
-  include if exists <local/nix-vscode>
-}
-
-profile nix-antigravity /nix/store/*-antigravity-ide-*/lib/antigravity-ide/antigravity-ide flags=(unconfined) {
-  userns,
-  include if exists <local/nix-antigravity>
-}
-
-profile nix-brave /nix/store/*-brave-*/opt/brave.com/brave/brave flags=(unconfined) {
-  userns,
-  include if exists <local/nix-brave>
-}
-
-profile nix-chrome /nix/store/*-google-chrome-*/share/google/chrome/chrome flags=(unconfined) {
-  userns,
-  include if exists <local/nix-chrome>
-}
-
-profile nix-slack /nix/store/*-slack-*/lib/slack/slack flags=(unconfined) {
-  userns,
-  include if exists <local/nix-slack>
-}
-
-# Obsidian (and any other app built on nixpkgs' shared electron)
-profile nix-electron /nix/store/*-electron-*/libexec/electron/electron flags=(unconfined) {
-  userns,
-  include if exists <local/nix-electron>
-}
-EOF
-
-sudo apparmor_parser -r /etc/apparmor.d/nix-gui-apps
-```
-
-The paths use wildcards for the store hash and version, so the profiles keep
-working after package updates. Check they are loaded:
-
-```sh
-sudo aa-status | grep nix-
-```
-
-If a new Nix GUI app aborts with the same message, find the real binary
-behind its `~/.nix-profile/bin` wrapper and add a profile for it the same way.
-Turning the restriction off for everything
-(`kernel.apparmor_restrict_unprivileged_userns=0`) also works, but gives up
-the protection for every program on the machine.
-

@@ -110,20 +110,9 @@ updating.
 
 ## Setting up a new machine
 
-1. Install Nix with flakes enabled.
-2. Clone this repo and `cd nix`.
-3. Make sure the host has an entry in `flake.nix` and a `hosts/<hostname>/`
-   directory (see the next section).
-4. First switch, before home-manager or just are installed:
-   ```sh
-   nix run home-manager/master -- switch --flake .#$(whoami)@$(hostname -s)
-   ```
-   Existing files that home-manager takes over, such as `~/.ssh/config`, are
-   renamed with a `.hm-backup` suffix rather than deleted.
-5. Sign in to the 1Password desktop app and turn on Settings → Developer →
-   "Use the SSH agent".
-6. Sign in the CLI (`eval $(op signin)`), then run `just git-identity` and
-   `just aws-config`. Git refuses to commit until `just git-identity` has run.
+Follow [Setting up a new machine](../README.md#setting-up-a-new-machine) in
+the main README: a page per OS, then clone, switch and secrets. If the machine
+is new to this config, add it first (next section).
 
 ## Adding a host
 
@@ -293,7 +282,8 @@ forwarding from the machine you are on.
 The 1Password app and CLI are not installed by Nix. The app refuses CLI
 connections unless `op` is owned by the `onepassword-cli` group with the setgid
 bit, which files in `/nix/store` can't have. Install both from 1Password's
-package repository instead (see the [main README](../README.md)).
+package repository instead (see [docs/ubuntu.md](../docs/ubuntu.md) or
+[docs/redhat.md](../docs/redhat.md)).
 
 These machines are not NixOS, so GUI apps installed by Nix need OpenGL
 wrappers. `home/linux.nix` sets up nixGL and wraps Ghostty with

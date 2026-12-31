@@ -81,7 +81,7 @@
         };
 
         "victor@laserbeak" = mkHome {
-          system = "aarch64";
+          system = "aarch64-darwin";
           username = "victor";
           extraModules = [ ./home/darwin.nix ./hosts/laserbeak ];
         };
