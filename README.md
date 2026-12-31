@@ -81,8 +81,10 @@ Add these to VS Code's `settings.json`:
 | Linux | `~/.config/Code/User/settings.json` |
 | macOS | `~/Library/Application Support/Code/User/settings.json` |
 
-Reopen any terminal tabs in VS Code to pick up the new font. VS Code isn't
-installed by Nix on macOS; install it yourself first if you want it there.
+Reopen any terminal tabs in VS Code to pick up the new font. On macOS,
+home-manager puts VS Code in `~/Applications/Home Manager Apps`; if you
+already installed it yourself in `/Applications`, remove that copy so you
+don't end up with two.
 
 ## Known issues
 

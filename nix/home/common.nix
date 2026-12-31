@@ -65,6 +65,36 @@ in {
       enable = true;
     };
 
+    # settings.json and keybindings stay unmanaged (edit them in VS Code).
+    # mutableExtensionsDir lets extensions installed from the marketplace sit
+    # alongside these instead of being removed on the next switch. Linux
+    # swaps in a nixGL-wrapped package (home/linux.nix); on macOS the app
+    # appears in ~/Applications/Home Manager Apps.
+    vscode = {
+      enable = true;
+      mutableExtensionsDir = true;
+      profiles.default.extensions = with pkgs.vscode-extensions; [
+        # Google Antigravity extension, disabled for now.
+        # Not in nixpkgs, so pinned straight from the VS Code Marketplace.
+        # To update: bump version, set hash = "", and copy the hash from the
+        # build error
+        # (pkgs.vscode-utils.extensionFromVscodeMarketplace {
+        #   publisher = "Google";
+        #   name = "google-antigravity";
+        #   version = "1.14.0";
+        #   hash = "sha256-8B2vzI1/zx6PIxeN0N5/F4xbFIXDMczYfgP+ubfqDaE=";
+        # })
+        anthropic.claude-code
+        github.vscode-github-actions
+        ms-azuretools.vscode-containers
+        ms-azuretools.vscode-docker
+        ms-python.python
+        ms-vscode-remote.remote-containers
+        ms-vscode-remote.remote-ssh
+        vscodevim.vim
+      ];
+    };
+
     # ~/.aws/config is not managed here: it is rendered from
     # hosts/<name>/aws-config.tpl by `just aws-config` so account details
     # stay in 1Password and out of the repo and /nix/store

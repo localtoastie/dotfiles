@@ -75,6 +75,50 @@ extras below.
 
 ## Optional extras
 
+### Docker
+
+Install Docker Desktop, Docker's own app, rather than anything from Nix.
+Containers need a Linux VM on macOS, and Docker Desktop runs it, keeps it
+updated and installs the `docker` CLI with the compose and buildx plugins.
+VS Code's Dev Containers extension uses it without extra setup.
+
+Docker Desktop is free for personal use, education and small businesses
+(fewer than 250 employees and under $10 million a year in revenue). Use at a
+larger company needs a paid Docker subscription.
+
+Download the Apple silicon build from
+<https://docs.docker.com/desktop/setup/install/mac-install/>, open
+`Docker.dmg` and drag Docker into Applications. Or install it from the
+terminal:
+
+```sh
+curl -fLo ~/Downloads/Docker.dmg https://desktop.docker.com/mac/main/arm64/Docker.dmg
+sudo hdiutil attach ~/Downloads/Docker.dmg
+sudo /Volumes/Docker/Docker.app/Contents/MacOS/install --accept-license
+sudo hdiutil detach /Volumes/Docker
+```
+
+The install step can take several minutes; keep the disk image attached until
+it finishes. `--accept-license` accepts Docker's subscription agreement now
+instead of on first launch.
+
+Open Docker from Applications once, so it finishes setting up and starts the
+VM. It installs the CLI tools in `~/.docker/bin`. Docker Desktop tries to add
+that to your `PATH` by editing your shell startup files, but home-manager
+owns those, so `home/darwin.nix` adds it instead. Open a new terminal after
+the first switch to pick it up. The CLI location and the default Docker
+socket can be changed in Settings → Advanced.
+
+Check the install:
+
+```sh
+docker run --rm hello-world
+docker compose version
+```
+
+Updates come through Docker Desktop itself (Settings → Software updates). If
+the official instructions change, they are at the link above.
+
 ### Mac App Store apps (Final Cut Pro)
 
 App Store apps can't come from Nix, but the list of them is kept in the

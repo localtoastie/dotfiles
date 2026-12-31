@@ -23,6 +23,11 @@
       mas
     ];
 
+    # Docker Desktop (installed by hand, see docs/macos.md) puts its CLI tools
+    # here. It would add this to PATH by editing the shell startup files,
+    # which home-manager owns, so it is added here instead
+    home.sessionPath = [ "$HOME/.docker/bin" ];
+
     # Use the 1Password app's SSH agent so private keys stay in the vault.
     # On macOS the agent's socket is inside 1Password's group container; the
     # path has a space, so it is quoted. Which keys it offers is set per host
