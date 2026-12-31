@@ -84,7 +84,7 @@
           system = "aarch64";
           username = "victor";
           extraModules = [ ./home/darwin.nix ./hosts/laserbeak ];
-        }
+        };
       };
     };
 }
