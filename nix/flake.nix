@@ -73,6 +73,12 @@
           username = "victor";
           extraModules = [ ./home/linux.nix ./home/debian.nix ./hosts/skywarp ];
         };
+
+        "victor@soundwave" = mkHome {
+          system = "aarch64-darwin";
+          username = "victor";
+          extraModules = [ ./home/darwin.nix ./hosts/soundwave ];
+        };
       };
     };
 }

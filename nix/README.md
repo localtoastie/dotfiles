@@ -19,7 +19,8 @@ nix/
 │   ├── common.nix       # every machine: CLI tools, shell, git, prompt
 │   ├── linux.nix        # Linux only: GUI apps via nixGL, ssh agent config
 │   ├── redhat.nix       # Red Hat family only: podman
-│   └── debian.nix       # Debian family only (Debian, Ubuntu, Pop!_OS)
+│   ├── debian.nix       # Debian family only (Debian, Ubuntu, Pop!_OS)
+│   └── darwin.nix       # macOS only: just, mas, ssh agent config, masApps option
 ├── hosts/
 │   └── <hostname>/
 │       ├── default.nix      # host module, loaded automatically for the directory
@@ -62,6 +63,7 @@ Run these from `nix/`. They pick the config from `whoami` and `hostname -s`.
 | `just switch`      | Build and activate this host's config                   |
 | `just build`       | Build without activating, to check it                   |
 | `just update`      | Update `flake.lock` to newer packages, then build       |
+| `just mas`         | macOS: install the host's Mac App Store apps (`masApps`) |
 | `just aws-config`  | Render `~/.aws/config` from 1Password (see below)        |
 | `just git-identity`| Render the git email from 1Password (see below)         |
 | `just news`        | Show unread home-manager news                           |
@@ -138,7 +140,8 @@ updating.
    ```
 2. Add an entry to `homeConfigurations` in `flake.nix` with the layers it
    needs: `home/linux.nix` for any Linux machine, plus `home/redhat.nix` or
-   `home/debian.nix` for the distro family. The key must be
+   `home/debian.nix` for the distro family. A Mac uses `home/darwin.nix`
+   instead, with `system = "aarch64-darwin"` (see soundwave). The key must be
    `<username>@<short hostname>` for `just` to find it.
 3. Add `git-identity.tpl` (copy another host's and point it at this host's
    vault). Add `aws-config.tpl` and `ssh-key.pub` if the host uses AWS or
@@ -150,6 +153,9 @@ updating.
 All of these go in `hosts/<hostname>/default.nix`.
 
 - **Packages:** add to `home.packages`.
+- **Mac App Store apps (macOS):** add to `masApps` as name = App Store ID
+  (`mas search <name>` finds the ID), then run `just mas`. Paid apps must be
+  bought in the App Store first.
 - **Aliases:** add to `programs.zsh.shellAliases`. They are zsh only; set
   `programs.bash.shellAliases` too for bash.
 - **Zsh functions:** put one function per file in `hosts/<hostname>/zsh-functions/`
@@ -258,12 +264,15 @@ written to disk.
 - `home/linux.nix` writes `~/.ssh/config` with `IdentityAgent
   ~/.1password/agent.sock` for all hosts, and an `Include ~/.ssh/config.local`
   at the top for per-machine hosts that should not be committed.
+  `home/darwin.nix` does the same on macOS, where the socket is
+  `~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock`.
 - Each host's `agent.toml` limits the agent to one vault, so work and personal
   keys stay on their own machines.
 - `ssh-key.pub` is the public key. It is linked into `~/.ssh/` and used with
   `IdentitiesOnly yes` for `github.com`, so ssh offers only that key.
 - Git signs every commit and tag with the same key through 1Password's
-  `/opt/1Password/op-ssh-sign`, which comes from the 1Password RPM or deb. For GitHub to show commits as Verified, add the public key to
+  `/opt/1Password/op-ssh-sign`, which comes from the 1Password RPM or deb.
+  On macOS it is `/Applications/1Password.app/Contents/MacOS/op-ssh-sign`. For GitHub to show commits as Verified, add the public key to
   GitHub a second time with key type "Signing Key".
 - The allowed signers file, used by `git log --show-signature`, lists the
   key with `*` instead of an email, so it is trusted whichever email a

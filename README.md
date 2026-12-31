@@ -8,6 +8,9 @@ This page covers preparing a fresh machine before the first home-manager
 switch. Steps that only apply to one distro family are in
 [docs/ubuntu.md](docs/ubuntu.md) and [docs/redhat.md](docs/redhat.md).
 
+On a Mac, follow [docs/macos.md](docs/macos.md) instead of steps 1–4, then
+continue from step 5.
+
 ## 1. Install Nix
 
 Use the Determinate Systems installer. It enables flakes by default and

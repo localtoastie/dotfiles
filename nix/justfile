@@ -50,6 +50,21 @@ update *inputs:
   nix flake update {{inputs}}
   home-manager build --flake {{flake}}#{{username}}@{{host}}
 
+# Install this Mac's App Store apps (masApps in hosts/<host>) with mas
+mas:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(uname)" != Darwin ]; then
+    echo "just mas only works on macOS" >&2; exit 1
+  fi
+  ids=$(nix eval --json '{{flake}}#homeConfigurations."{{username}}@{{host}}".config.masApps' | jq -r '.[]')
+  if [ -z "$ids" ]; then
+    echo "No masApps listed for {{host}}"; exit 0
+  fi
+  # mas asks for your password (installing needs root). Sign in to the App
+  # Store app first; paid apps must already be bought there
+  mas install $ids
+
 # Preview changes without applying (dry-run/build only)
 build:
   home-manager build --flake {{flake}}#{{username}}@{{host}}
